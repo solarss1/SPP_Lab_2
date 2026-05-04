@@ -1,0 +1,15 @@
+services:
+  ling-api:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      - PORT=8000
+      - MAX_LENGTH=512
+      - AZURE_LANGUAGE_ENDPOINT=${AZURE_LANGUAGE_ENDPOINT:-}
+      - AZURE_LANGUAGE_KEY=${AZURE_LANGUAGE_KEY:-}
+      - AZURE_LANGUAGE_API_VERSION=${AZURE_LANGUAGE_API_VERSION:-2023-04-01}
+    volumes:
+      - hf-cache:/models/huggingface
+volumes:
+  hf-cache:

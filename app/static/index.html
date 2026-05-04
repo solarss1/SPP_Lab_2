@@ -1,0 +1,421 @@
+<!doctype html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Linguistic Lab NLP Dashboard</title>
+  <style>
+    :root {
+      font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: #172033;
+      background: #f6f7fb;
+      --blue: #2563eb;
+      --green: #16a34a;
+      --red: #dc2626;
+      --amber: #d97706;
+      --purple: #7c3aed;
+      --muted: #667085;
+      --card: #ffffff;
+      --ink: #111827;
+      --line: #d7deea;
+      --soft: #f8fafc;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg, #f6f7fb); }
+    header {
+      padding: 34px 32px;
+      background: radial-gradient(circle at 10% 10%, #334155 0, #111827 45%, #020617 100%);
+      color: white;
+    }
+    header .wrap, main { max-width: 1180px; margin: 0 auto; }
+    h1 { margin: 0 0 8px; font-size: clamp(28px, 4vw, 44px); letter-spacing: -.02em; }
+    h2 { margin: 0 0 12px; font-size: 27px; letter-spacing: -.02em; }
+    h3 { margin: 20px 0 8px; }
+    p { line-height: 1.45; }
+    main { padding: 28px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); gap: 18px; align-items: start; }
+    .card {
+      background: var(--card);
+      border-radius: 22px;
+      padding: 22px;
+      box-shadow: 0 10px 30px rgba(17, 24, 39, .08);
+      border: 1px solid rgba(17, 24, 39, .05);
+      overflow: hidden;
+    }
+    .wide { grid-column: 1 / -1; }
+    .muted { color: var(--muted); }
+    .intro { margin-top: 0; margin-bottom: 18px; color: var(--muted); }
+    .note {
+      margin: 10px 0 14px;
+      padding: 12px 14px;
+      border-left: 4px solid var(--blue);
+      background: #eff6ff;
+      color: #1e3a8a;
+      border-radius: 12px;
+      font-size: 14px;
+    }
+    .form-group { margin: 13px 0; }
+    .form-label { display: block; margin-bottom: 6px; font-weight: 750; color: var(--ink); }
+    .field-help { margin: 6px 0 0; color: var(--muted); font-size: 13px; line-height: 1.35; }
+    textarea, input, select, button { width: 100%; font: inherit; }
+    textarea { min-height: 130px; border-radius: 14px; border: 1px solid #d1d5db; padding: 12px; resize: vertical; outline-color: var(--blue); line-height: 1.25; }
+    input, select { border-radius: 12px; border: 1px solid #d1d5db; padding: 10px; outline-color: var(--blue); background: white; }
+    button { margin-top: 12px; border: 0; border-radius: 14px; background: var(--blue); color: white; padding: 12px 15px; cursor: pointer; font-weight: 800; }
+    button:hover { filter: brightness(.95); }
+    button.secondary { background: #0f172a; margin-top: 8px; }
+    code { background: #eef2ff; color: #1e3a8a; padding: 1px 5px; border-radius: 6px; }
+    .compact-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    pre { white-space: pre-wrap; overflow-x: auto; background: #0b1020; color: #dbeafe; padding: 14px; border-radius: 14px; min-height: 90px; }
+    a { color: #93c5fd; }
+    .metric-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; margin: 14px 0; }
+    .metric { background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 16px; padding: 14px; min-width: 0; }
+    .metric .label { color: var(--muted); font-size: 13px; line-height: 1.2; }
+    .metric .value { font-size: 24px; font-weight: 900; margin-top: 4px; overflow-wrap: anywhere; }
+    .bar-row { margin: 11px 0; min-width: 0; }
+    .bar-label { display: flex; justify-content: space-between; gap: 10px; font-size: 14px; margin-bottom: 5px; min-width: 0; }
+    .bar-label b { overflow-wrap: anywhere; }
+    .bar { height: 14px; border-radius: 999px; background: #e5e7eb; overflow: hidden; width: 100%; }
+    .bar span { display: block; height: 100%; border-radius: 999px; transition: width .4s ease; }
+    .chart-box { display: grid; grid-template-columns: 1fr; gap: 18px; align-items: start; width: 100%; min-width: 0; }
+    .chart-box > * { min-width: 0; }
+    .bar-list { width: 100%; min-width: 0; }
+    canvas { width: 100%; max-width: 240px; aspect-ratio: 1; display: block; margin: 8px auto 0; }
+    .wide canvas { max-width: 320px; }
+    .token-cloud { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .token { display: inline-flex; gap: 6px; align-items: center; padding: 7px 10px; border-radius: 999px; background: #eef2ff; font-size: 14px; max-width: 100%; overflow-wrap: anywhere; }
+    .token.pos { background: #dcfce7; color: #166534; }
+    .token.neg { background: #fee2e2; color: #991b1b; }
+    .split { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; min-width: 0; }
+    .split > div { min-width: 0; }
+    @media (max-width: 800px) {
+      main { padding: 18px; }
+      .grid { grid-template-columns: 1fr; }
+      .split { grid-template-columns: 1fr; }
+      .compact-grid { grid-template-columns: 1fr; }
+    }
+    details { margin-top: 12px; }
+    summary { cursor: pointer; color: var(--muted); }
+    .status { margin: 12px 0 0; color: var(--muted); }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <h1>Linguistic Lab NLP Dashboard</h1>
+      <p>Sentiment analysis, emotion analysis, and lightweight explainability exposed through an Azure-ready API.</p>
+      <p><a href="/docs">OpenAPI / Swagger documentation</a></p>
+    </div>
+  </header>
+
+  <main>
+    <div class="grid">
+      <section class="card">
+        <h2>1. Sentiment analysis</h2>
+        <p class="intro">Submit a text and choose a model. The service returns the predicted sentiment label, the confidence score, and the raw model label.</p>
+        <div class="note">Use the multilingual model for Ukrainian or mixed-language text. Use the English SST-2 model for short English reviews and comments.</div>
+
+        <div class="form-group">
+          <label class="form-label" for="sentText">Text to analyze</label>
+          <textarea id="sentText">Цей сервіс просто жахливий, я витратив купу часу і нічого не отримав!</textarea>
+          <p class="field-help">Example input: a product review, support message, course feedback, or social-media comment.</p>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="sentMode">Model</label>
+          <select id="sentMode">
+            <option value="multilingual">Multilingual / Ukrainian sentiment model</option>
+            <option value="english">English SST-2 sentiment model</option>
+          </select>
+          <p class="field-help">The selected endpoint is called automatically when you press the button.</p>
+        </div>
+
+        <button onclick="runSentiment()">Analyze sentiment</button>
+        <div id="sentViz"></div>
+        <details><summary>Raw JSON response</summary><pre id="sentOut"></pre></details>
+      </section>
+
+
+
+      <section class="card">
+        <h2>2. Azure AI Language sentiment</h2>
+        <p class="intro">This form sends the same type of text to Azure AI Language and uses Microsoft’s managed sentiment analysis API as an alternative backend.</p>
+        <div class="note">Use this section to compare a self-hosted Hugging Face model with a managed Azure AI service. The server must be configured with <code>AZURE_LANGUAGE_ENDPOINT</code> and <code>AZURE_LANGUAGE_KEY</code>.</div>
+
+        <div class="form-group">
+          <label class="form-label" for="azText">Text to analyze with Azure</label>
+          <textarea id="azText">Цей сервіс просто жахливий, я витратив купу часу і нічого не отримав!</textarea>
+          <p class="field-help">Azure AI Language can detect sentiment at document and sentence level. For better control, you may provide a language code below.</p>
+        </div>
+
+        <div class="form-group compact-grid">
+          <div>
+            <label class="form-label" for="azLanguage">Language</label>
+            <select id="azLanguage">
+              <option value="auto">Auto-detect</option>
+              <option value="uk">Ukrainian</option>
+              <option value="en">English</option>
+            </select>
+            <p class="field-help">Use <b>Auto-detect</b> for mixed or unknown input.</p>
+          </div>
+          <div>
+            <label class="form-label" for="azOpinion">Opinion mining</label>
+            <select id="azOpinion">
+              <option value="false">Disabled</option>
+              <option value="true">Enabled</option>
+            </select>
+            <p class="field-help">Opinion mining extracts sentiment around specific aspects when supported by the Azure model.</p>
+          </div>
+        </div>
+
+        <button onclick="runAzureSentiment()">Analyze with Azure AI Language</button>
+        <button class="secondary" onclick="runCompareSentiment()">Compare local model with Azure</button>
+        <div id="azViz"></div>
+        <details><summary>Raw JSON response</summary><pre id="azRaw"></pre></details>
+      </section>
+
+
+      <section class="card">
+        <h2>3. Emotion analysis</h2>
+        <p class="intro">The GoEmotions model estimates fine-grained emotion categories and visualizes the strongest top-k emotions.</p>
+        <div class="note">The highest-scoring emotion is shown as dominant. Other scores describe the relative emotional profile of the same text.</div>
+
+        <div class="form-group">
+          <label class="form-label" for="emoText">Text to analyze</label>
+          <textarea id="emoText">I can't believe I finally got the promotion! But honestly, I'm terrified of the new responsibilities...</textarea>
+          <p class="field-help">This endpoint is useful when “positive/negative/neutral” is not enough and you need a more detailed emotional profile.</p>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="emoTop">Number of emotions to show</label>
+          <input id="emoTop" type="number" min="1" max="28" value="8" />
+          <p class="field-help">Allowed range: 1–28. Larger values show more emotion categories but make the chart denser.</p>
+        </div>
+
+        <button onclick="runEmotions()">Analyze emotions</button>
+        <div id="emoViz"></div>
+        <details><summary>Raw JSON response</summary><pre id="emoRaw"></pre></details>
+      </section>
+
+      <section class="card wide">
+        <h2>4. Explain prediction</h2>
+        <p class="intro">Word occlusion explains the English sentiment prediction by hiding one word at a time and measuring how the confidence changes.</p>
+        <div class="note">Positive contribution means the token supports the final prediction. Negative contribution means the token weakens or opposes it. This explanation endpoint uses the English sentiment model.</div>
+
+        <div class="form-group">
+          <label class="form-label" for="xaiText">English text to explain</label>
+          <textarea id="xaiText">The acting was absolutely brilliant, but the plot was completely predictable and boring.</textarea>
+          <p class="field-help">Use a sentence where some words support the sentiment and others contradict it. This makes the explanation easier to interpret.</p>
+        </div>
+
+        <button onclick="runExplain()">Explain prediction</button>
+        <div id="xaiViz"></div>
+        <details><summary>Raw JSON response</summary><pre id="xaiRaw"></pre></details>
+      </section>
+    </div>
+  </main>
+
+<script>
+const PALETTE = ['#2563eb', '#16a34a', '#dc2626', '#d97706', '#7c3aed', '#0891b2', '#be123c', '#4f46e5', '#65a30d', '#9333ea'];
+
+async function postJson(url, payload) {
+  const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.detail || JSON.stringify(data));
+  return data;
+}
+function pretty(obj) { return JSON.stringify(obj, null, 2); }
+function pct(x) { return `${(x * 100).toFixed(2)}%`; }
+function escapeHtml(s) { return String(s).replace(/[&<>'"]/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[ch])); }
+function colorForLabel(label) {
+  const low = label.toLowerCase();
+  if (low.includes('positive') || low.includes('позит')) return '#16a34a';
+  if (low.includes('negative') || low.includes('негат')) return '#dc2626';
+  if (low.includes('neutral') || low.includes('нейтр')) return '#d97706';
+  return '#2563eb';
+}
+function barRows(items, valueKey='score') {
+  return items.map((e, i) => {
+    const value = Math.max(0, Math.min(1, Number(e[valueKey])));
+    const c = PALETTE[i % PALETTE.length];
+    return `<div class="bar-row">
+      <div class="bar-label"><b>${escapeHtml(e.label)}</b><span>${pct(value)}</span></div>
+      <div class="bar"><span style="width:${value*100}%; background:${c}"></span></div>
+    </div>`;
+  }).join('');
+}
+function drawDonut(canvas, items) {
+  const ctx = canvas.getContext('2d');
+  const dpr = window.devicePixelRatio || 1;
+  const size = 320;
+  canvas.width = size * dpr; canvas.height = size * dpr;
+  ctx.scale(dpr, dpr);
+  ctx.clearRect(0, 0, size, size);
+  const total = items.reduce((s, x) => s + x.score, 0) || 1;
+  let angle = -Math.PI / 2;
+  items.forEach((item, i) => {
+    const slice = item.score / total * Math.PI * 2;
+    ctx.beginPath();
+    ctx.moveTo(size/2, size/2);
+    ctx.arc(size/2, size/2, 130, angle, angle + slice);
+    ctx.closePath();
+    ctx.fillStyle = PALETTE[i % PALETTE.length];
+    ctx.fill();
+    angle += slice;
+  });
+  ctx.beginPath();
+  ctx.arc(size/2, size/2, 78, 0, Math.PI * 2);
+  ctx.fillStyle = '#fff';
+  ctx.fill();
+  ctx.fillStyle = '#111827';
+  ctx.font = '700 19px Inter, system-ui';
+  ctx.textAlign = 'center';
+  ctx.fillText(items[0]?.label || 'No data', size/2, size/2 - 4);
+  ctx.font = '600 15px Inter, system-ui';
+  ctx.fillStyle = '#6b7280';
+  ctx.fillText(items[0] ? pct(items[0].score) : '', size/2, size/2 + 22);
+}
+
+async function runSentiment() {
+  const viz = document.getElementById('sentViz');
+  const raw = document.getElementById('sentOut');
+  viz.innerHTML = '<p class="status">Loading the model and analyzing the text...</p>'; raw.textContent = '';
+  try {
+    const mode = document.getElementById('sentMode').value;
+    const data = await postJson(`/api/sentiment/${mode}`, { text: document.getElementById('sentText').value });
+    const p = data.prediction;
+    const c = colorForLabel(p.label);
+    viz.innerHTML = `<div class="metric-row">
+      <div class="metric"><div class="label">Prediction</div><div class="value">${escapeHtml(p.label)}</div></div>
+      <div class="metric"><div class="label">Confidence</div><div class="value">${pct(p.score)}</div></div>
+      <div class="metric"><div class="label">Raw model label</div><div class="value">${escapeHtml(p.raw_label)}</div></div>
+    </div>
+    <div class="bar-row"><div class="bar-label"><b>Confidence gauge</b><span>${pct(p.score)}</span></div><div class="bar"><span style="width:${p.score*100}%; background:${c}"></span></div></div>`;
+    raw.textContent = pretty(data);
+  } catch (e) { viz.innerHTML = `<p class="status">${escapeHtml(e.message)}</p>`; }
+}
+
+
+function renderAzurePrediction(data, mode='azure') {
+  const p = data.prediction || data.azure?.prediction;
+  if (!p) return '<p class="status">No prediction returned.</p>';
+  const c = colorForLabel(p.label || p.raw_label);
+  const sentenceRows = (data.sentences || data.azure?.sentences || []).slice(0, 4).map(s => `
+    <div class="bar-row">
+      <div class="bar-label"><b>${escapeHtml(s.label || s.sentiment)}</b><span>${pct(s.score || 0)}</span></div>
+      <div class="muted" style="font-size:13px; margin-bottom:5px;">${escapeHtml(s.text || '')}</div>
+      <div class="bar"><span style="width:${Math.max(0, Math.min(1, s.score || 0))*100}%; background:${colorForLabel(s.label || s.sentiment)}"></span></div>
+    </div>`).join('');
+  return `<div class="metric-row">
+    <div class="metric"><div class="label">Provider</div><div class="value">${mode === 'compare' ? 'Azure' : 'Azure AI'}</div></div>
+    <div class="metric"><div class="label">Prediction</div><div class="value">${escapeHtml(p.label)}</div></div>
+    <div class="metric"><div class="label">Confidence</div><div class="value">${pct(p.score || 0)}</div></div>
+    <div class="metric"><div class="label">Raw label</div><div class="value">${escapeHtml(p.raw_label)}</div></div>
+  </div>
+  <div class="bar-row"><div class="bar-label"><b>Azure confidence gauge</b><span>${pct(p.score || 0)}</span></div><div class="bar"><span style="width:${(p.score || 0)*100}%; background:${c}"></span></div></div>
+  ${sentenceRows ? `<h3>Sentence-level sentiment</h3>${sentenceRows}` : ''}`;
+}
+
+async function runAzureSentiment() {
+  const viz = document.getElementById('azViz');
+  const raw = document.getElementById('azRaw');
+  viz.innerHTML = '<p class="status">Calling Azure AI Language...</p>'; raw.textContent = '';
+  try {
+    const data = await postJson('/api/sentiment/azure', {
+      text: document.getElementById('azText').value,
+      language: document.getElementById('azLanguage').value,
+      opinion_mining: document.getElementById('azOpinion').value === 'true'
+    });
+    viz.innerHTML = renderAzurePrediction(data);
+    raw.textContent = pretty(data);
+  } catch (e) { viz.innerHTML = `<p class="status">${escapeHtml(e.message)}</p>`; }
+}
+
+async function runCompareSentiment() {
+  const viz = document.getElementById('azViz');
+  const raw = document.getElementById('azRaw');
+  viz.innerHTML = '<p class="status">Running local model and Azure AI Language...</p>'; raw.textContent = '';
+  try {
+    const data = await postJson('/api/sentiment/compare', {
+      text: document.getElementById('azText').value,
+      language: document.getElementById('azLanguage').value,
+      opinion_mining: document.getElementById('azOpinion').value === 'true',
+      local_model: 'multilingual'
+    });
+    const lp = data.local.prediction;
+    const ap = data.azure.prediction;
+    viz.innerHTML = `<div class="split">
+      <div>
+        <h3>Local Hugging Face model</h3>
+        <div class="metric"><div class="label">Prediction</div><div class="value">${escapeHtml(lp.label)}</div></div>
+        <div class="bar-row"><div class="bar-label"><b>Confidence</b><span>${pct(lp.score)}</span></div><div class="bar"><span style="width:${lp.score*100}%; background:${colorForLabel(lp.label)}"></span></div></div>
+      </div>
+      <div>
+        <h3>Azure AI Language</h3>
+        <div class="metric"><div class="label">Prediction</div><div class="value">${escapeHtml(ap.label)}</div></div>
+        <div class="bar-row"><div class="bar-label"><b>Confidence</b><span>${pct(ap.score || 0)}</span></div><div class="bar"><span style="width:${(ap.score || 0)*100}%; background:${colorForLabel(ap.label)}"></span></div></div>
+      </div>
+    </div>
+    <div class="note">The two providers may disagree because they use different models, training data, label sets, and calibration. This is useful for laboratory comparison and discussion.</div>`;
+    raw.textContent = pretty(data);
+  } catch (e) { viz.innerHTML = `<p class="status">${escapeHtml(e.message)}</p>`; }
+}
+
+async function runEmotions() {
+  const viz = document.getElementById('emoViz');
+  const raw = document.getElementById('emoRaw');
+  viz.innerHTML = '<p class="status">Loading the model and analyzing emotions...</p>'; raw.textContent = '';
+  try {
+    const data = await postJson('/api/emotions', {
+      text: document.getElementById('emoText').value,
+      top_k: Number(document.getElementById('emoTop').value)
+    });
+    const canvasId = 'emotionDonut';
+    viz.innerHTML = `<div class="metric-row">
+      <div class="metric"><div class="label">Dominant emotion</div><div class="value">${escapeHtml(data.dominant_emotion?.label || '-')}</div></div>
+      <div class="metric"><div class="label">Dominant confidence</div><div class="value">${data.dominant_emotion ? pct(data.dominant_emotion.score) : '-'}</div></div>
+      <div class="metric"><div class="label">Displayed emotions</div><div class="value">${data.emotions.length}</div></div>
+    </div>
+    <div class="chart-box">
+      <canvas id="${canvasId}" aria-label="Emotion donut chart"></canvas>
+      <div class="bar-list">${barRows(data.emotions)}</div>
+    </div>`;
+    drawDonut(document.getElementById(canvasId), data.emotions);
+    raw.textContent = pretty(data);
+  } catch (e) { viz.innerHTML = `<p class="status">${escapeHtml(e.message)}</p>`; }
+}
+
+async function runExplain() {
+  const viz = document.getElementById('xaiViz');
+  const raw = document.getElementById('xaiRaw');
+  viz.innerHTML = '<p class="status">Computing word-occlusion explanation...</p>'; raw.textContent = '';
+  try {
+    const data = await postJson('/api/explain', { text: document.getElementById('xaiText').value, method: 'occlusion' });
+    const tokens = data.tokens.slice(0, 24);
+    const maxAbs = Math.max(...tokens.map(t => Math.abs(t.contribution)), 0.000001);
+    const positive = tokens.filter(t => t.contribution >= 0).slice(0, 12);
+    const negative = tokens.filter(t => t.contribution < 0).slice(0, 12);
+    function contribBars(arr) {
+      if (!arr.length) return '<p class="muted">No tokens in this group.</p>';
+      return arr.map(t => {
+        const w = Math.abs(t.contribution) / maxAbs * 100;
+        const c = t.contribution >= 0 ? '#16a34a' : '#dc2626';
+        return `<div class="bar-row"><div class="bar-label"><b>${escapeHtml(t.token)}</b><span>${t.contribution.toFixed(4)}</span></div><div class="bar"><span style="width:${w}%; background:${c}"></span></div></div>`;
+      }).join('');
+    }
+    viz.innerHTML = `<div class="metric-row">
+      <div class="metric"><div class="label">Prediction</div><div class="value">${escapeHtml(data.prediction.label)}</div></div>
+      <div class="metric"><div class="label">Confidence</div><div class="value">${pct(data.prediction.score)}</div></div>
+      <div class="metric"><div class="label">Method</div><div class="value">${escapeHtml(data.method)}</div></div>
+    </div>
+    <div class="split">
+      <div><h3>Words supporting the prediction</h3>${contribBars(positive)}</div>
+      <div><h3>Words weakening or opposing the prediction</h3>${contribBars(negative)}</div>
+    </div>
+    <h3>Token cloud</h3>
+    <div class="token-cloud">${tokens.map(t => `<span class="token ${t.contribution >= 0 ? 'pos' : 'neg'}">${escapeHtml(t.token)} <b>${t.contribution.toFixed(3)}</b></span>`).join('')}</div>`;
+    raw.textContent = pretty(data);
+  } catch (e) { viz.innerHTML = `<p class="status">${escapeHtml(e.message)}</p>`; }
+}
+</script>
+</body>
+</html>
